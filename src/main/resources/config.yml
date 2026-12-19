@@ -1,0 +1,45 @@
+surround:
+  enabled: true
+  delay-ticks: 10
+  filter-mode: ALL
+  blocks:
+    - OBSIDIAN
+    - ENDER_CHEST
+    - CRYING_OBSIDIAN
+    - RESPAWN_ANCHOR
+    - BEDROCK
+    - END_PORTAL_FRAME
+    - REINFORCED_DEEPSLATE
+    - ANCIENT_DEBRIS
+    - NETHERITE_BLOCK
+    - BARRIER
+    - COMMAND_BLOCK
+    - CHAIN_COMMAND_BLOCK
+    - REPEATING_COMMAND_BLOCK
+    - STRUCTURE_BLOCK
+    - JIGSAW
+    - END_GATEWAY
+    - END_PORTAL
+
+replace:
+  enabled: true
+  delay-ticks: 10
+  filter-mode: ALL
+  blocks:
+    - OBSIDIAN
+    - ENDER_CHEST
+    - CRYING_OBSIDIAN
+    - RESPAWN_ANCHOR
+    - BEDROCK
+    - END_PORTAL_FRAME
+    - REINFORCED_DEEPSLATE
+    - ANCIENT_DEBRIS
+    - NETHERITE_BLOCK
+    - BARRIER
+    - COMMAND_BLOCK
+    - CHAIN_COMMAND_BLOCK
+    - REPEATING_COMMAND_BLOCK
+    - STRUCTURE_BLOCK
+    - JIGSAW
+    - END_GATEWAY
+    - END_PORTAL

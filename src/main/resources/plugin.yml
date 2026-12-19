@@ -1,0 +1,5 @@
+name: SurroundPatch
+version: '${version}'
+main: cats.surroundPatch.SurroundPatch
+api-version: '1.20'
+depend: [CommandAPI]
