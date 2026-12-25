@@ -1,6 +1,7 @@
 surround:
   enabled: true
   delay-ticks: 10
+  strict: false
   filter-mode: ALL
   blocks:
     - OBSIDIAN
@@ -24,6 +25,7 @@ surround:
 replace:
   enabled: true
   delay-ticks: 10
+  strict: false
   filter-mode: ALL
   blocks:
     - OBSIDIAN
