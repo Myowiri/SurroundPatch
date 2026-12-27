@@ -31,11 +31,11 @@ import java.util.Map;
 import java.util.UUID;
 
 public final class SurroundPatch extends JavaPlugin implements Listener {
-    private final Map<UUID, Integer> lastAttempt = new HashMap<>();
+    private final Map<UUID, Long> lastAttempt = new HashMap<>();
     private final Map<BlockKey, BrokenBlock> brokenBlocks = new HashMap<>();
 
     private record BlockKey(UUID world, int x, int y, int z) {}
-    private record BrokenBlock(Material material, int unlockTick) {}
+    private record BrokenBlock(Material material, long unlockAtMs) {}
 
     @Override
     public void onEnable() {
@@ -54,12 +54,12 @@ public final class SurroundPatch extends JavaPlugin implements Listener {
     private void setupConfig() {
         FileConfiguration config = getConfig();
         setDefault(config, "surround.enabled", true);
-        setDefault(config, "surround.delay-ticks", 10);
+        setDefault(config, "surround.delay", 500);
         setDefault(config, "surround.strict", false);
         setDefault(config, "surround.filter-mode", "ALL");
         setDefault(config, "surround.blocks", defaultBlocks());
         setDefault(config, "replace.enabled", true);
-        setDefault(config, "replace.delay-ticks", 10);
+        setDefault(config, "replace.delay", 500);
         setDefault(config, "replace.strict", false);
         setDefault(config, "replace.filter-mode", "ALL");
         setDefault(config, "replace.blocks", defaultBlocks());
@@ -100,15 +100,15 @@ public final class SurroundPatch extends JavaPlugin implements Listener {
 
         if (!isSurroundPosition(player, block)) return;
 
-        int now = Bukkit.getCurrentTick();
+        long now = System.currentTimeMillis();
         boolean cancel = false;
         Material placedMaterial = block.getType();
 
         if (getConfig().getBoolean("surround.enabled")
                 && passesFilter("surround", placedMaterial)) {
             UUID uuid = player.getUniqueId();
-            Integer previous = lastAttempt.get(uuid);
-            int delay = getConfig().getInt("surround.delay-ticks", 10);
+            Long previous = lastAttempt.get(uuid);
+            long delay = getConfig().getLong("surround.delay", 500L);
 
             if (previous != null && now - previous < delay) {
                 cancel = true;
@@ -127,9 +127,9 @@ public final class SurroundPatch extends JavaPlugin implements Listener {
 
             if (broken != null) {
                 if (passesFilter("replace", broken.material())) {
-                    int delay = getConfig().getInt("replace.delay-ticks", 10);
+                    long delay = getConfig().getLong("replace.delay", 500L);
 
-                    if (now - broken.unlockTick() < 0) {
+                    if (now < broken.unlockAtMs()) {
                         cancel = true;
                         if (getConfig().getBoolean("replace.strict")) {
                             brokenBlocks.put(key, new BrokenBlock(broken.material(), now + delay));
@@ -162,10 +162,10 @@ public final class SurroundPatch extends JavaPlugin implements Listener {
         int now = Bukkit.getCurrentTick();
 
         brokenBlocks.entrySet().removeIf(
-                entry -> now - entry.getValue().unlockTick() >= 0
+                entry -> now - entry.getValue().unlockAtMs() >= 0
         );
 
-        int delay = getConfig().getInt("replace.delay-ticks", 10);
+        long delay = getConfig().getLong("replace.delay", 500L);
 
         brokenBlocks.put(
                 getKey(block),
@@ -239,14 +239,14 @@ public final class SurroundPatch extends JavaPlugin implements Listener {
 
         CommandAPICommand surround = new CommandAPICommand("surround")
                 .withSubcommand(booleanCommand("enabled", "surround.enabled"))
-                .withSubcommand(integerCommand("delay", "surround.delay-ticks"))
+                .withSubcommand(integerCommand("delay", "surround.delay"))
                 .withSubcommand(booleanCommand("strict", "surround.strict"))
                 .withSubcommand(filterCommand("surround"))
                 .withSubcommand(surroundBlocks);
 
         CommandAPICommand replace = new CommandAPICommand("replace")
                 .withSubcommand(booleanCommand("enabled", "replace.enabled"))
-                .withSubcommand(integerCommand("delay", "replace.delay-ticks"))
+                .withSubcommand(integerCommand("delay", "replace.delay"))
                 .withSubcommand(booleanCommand("strict", "replace.strict"))
                 .withSubcommand(filterCommand("replace"))
                 .withSubcommand(replaceBlocks);
@@ -277,10 +277,10 @@ public final class SurroundPatch extends JavaPlugin implements Listener {
 
     private CommandAPICommand integerCommand(String name, String path) {
         CommandExecutor executor = (sender, args) ->
-                setInteger(sender, path, (Integer) args.get("ticks"));
+                setInteger(sender, path, (Integer) args.get("ms"));
 
         return new CommandAPICommand(name)
-                .withArguments(new IntegerArgument("ticks", 0))
+                .withArguments(new IntegerArgument("ms", 0))
                 .executes(executor);
     }
 
@@ -332,7 +332,7 @@ public final class SurroundPatch extends JavaPlugin implements Listener {
     private void setInteger(CommandSender sender, String path, int value) {
         getConfig().set(path, value);
         saveConfig();
-        sender.sendMessage("§a" + path + " set to " + value + " ticks.");
+        sender.sendMessage("§a" + path + " set to " + value + " ms.");
     }
 
     private void setFilter(CommandSender sender, String section, String mode) {
@@ -342,15 +342,15 @@ public final class SurroundPatch extends JavaPlugin implements Listener {
     }
 
     private void listSettings(CommandSender sender) {
-        sender.sendMessage("?6SurroundPatch settings:");
+        sender.sendMessage("§6SurroundPatch settings:");
 
         for (String section : List.of("surround", "replace")) {
-            sender.sendMessage("?e" + section + ":");
-            sender.sendMessage("?7  enabled: ?f" + getConfig().getBoolean(section + ".enabled"));
-            sender.sendMessage("?7  delay-ticks: ?f" + getConfig().getInt(section + ".delay-ticks"));
-            sender.sendMessage("?7  strict: ?f" + getConfig().getBoolean(section + ".strict"));
-            sender.sendMessage("?7  filter-mode: ?f" + getConfig().getString(section + ".filter-mode"));
-            sender.sendMessage("?7  blocks: ?f" + String.join(", ", getConfig().getStringList(section + ".blocks")));
+            sender.sendMessage("§e" + section + ":");
+            sender.sendMessage("§7  enabled: §f" + getConfig().getBoolean(section + ".enabled"));
+            sender.sendMessage("§7  delay: §f" + getConfig().getLong(section + ".delay"));
+            sender.sendMessage("§7  strict: §f" + getConfig().getBoolean(section + ".strict"));
+            sender.sendMessage("§7  filter-mode: §f" + getConfig().getString(section + ".filter-mode"));
+            sender.sendMessage("§7  blocks: §f" + String.join(", ", getConfig().getStringList(section + ".blocks")));
         }
     }
 
@@ -425,24 +425,24 @@ public final class SurroundPatch extends JavaPlugin implements Listener {
     }
 
     private void showHelp(CommandSender sender) {
-        sender.sendMessage("?6SurroundPatch commands:");
-        sender.sendMessage("?e/surroundpatch list ?7- List all settings and block lists");
-        sender.sendMessage("?e/surroundpatch reload ?7- Reload configuration");
-        sender.sendMessage("?e/surroundpatch surround enabled <true|false>");
-        sender.sendMessage("?e/surroundpatch surround delay <ticks>");
-        sender.sendMessage("?e/surroundpatch surround strict <true|false>");
-        sender.sendMessage("?e/surroundpatch surround filter <ALL|WHITELIST|BLACKLIST>");
-        sender.sendMessage("?e/surroundpatch surround blocks add <material>");
-        sender.sendMessage("?e/surroundpatch surround blocks remove <material>");
-        sender.sendMessage("?e/surroundpatch surround blocks list");
-        sender.sendMessage("?e/surroundpatch surround blocks clear");
-        sender.sendMessage("?e/surroundpatch replace enabled <true|false>");
-        sender.sendMessage("?e/surroundpatch replace delay <ticks>");
-        sender.sendMessage("?e/surroundpatch replace strict <true|false>");
-        sender.sendMessage("?e/surroundpatch replace filter <ALL|WHITELIST|BLACKLIST>");
-        sender.sendMessage("?e/surroundpatch replace blocks add <material>");
-        sender.sendMessage("?e/surroundpatch replace blocks remove <material>");
-        sender.sendMessage("?e/surroundpatch replace blocks list");
-        sender.sendMessage("?e/surroundpatch replace blocks clear");
+        sender.sendMessage("§6SurroundPatch commands:");
+        sender.sendMessage("§e/surroundpatch list §7- List all settings and block lists");
+        sender.sendMessage("§e/surroundpatch reload §7- Reload configuration");
+        sender.sendMessage("§e/surroundpatch surround enabled <true|false>");
+        sender.sendMessage("§e/surroundpatch surround delay <ms>");
+        sender.sendMessage("§e/surroundpatch surround strict <true|false>");
+        sender.sendMessage("§e/surroundpatch surround filter <ALL|WHITELIST|BLACKLIST>");
+        sender.sendMessage("§e/surroundpatch surround blocks add <material>");
+        sender.sendMessage("§e/surroundpatch surround blocks remove <material>");
+        sender.sendMessage("§e/surroundpatch surround blocks list");
+        sender.sendMessage("§e/surroundpatch surround blocks clear");
+        sender.sendMessage("§e/surroundpatch replace enabled <true|false>");
+        sender.sendMessage("§e/surroundpatch replace delay <ms>");
+        sender.sendMessage("§e/surroundpatch replace strict <true|false>");
+        sender.sendMessage("§e/surroundpatch replace filter <ALL|WHITELIST|BLACKLIST>");
+        sender.sendMessage("§e/surroundpatch replace blocks add <material>");
+        sender.sendMessage("§e/surroundpatch replace blocks remove <material>");
+        sender.sendMessage("§e/surroundpatch replace blocks list");
+        sender.sendMessage("§e/surroundpatch replace blocks clear");
     }
 }
